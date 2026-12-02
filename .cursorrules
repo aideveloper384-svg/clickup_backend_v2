@@ -1,0 +1,5 @@
+FAST E2E & BUILD WORKFLOW (DO NOT SKIP FINAL GATE):
+- Support `E2E_FILTER=<group>` in `tests/e2e/browser.cjs` so you can run only the current phase's E2E journey while iterating.
+- During active coding/debugging: rely on `npm run typecheck`, `npm test -- --runInBand`, and filtered headless E2E (`E2E_FILTER=...`) at 2 viewports (1440x900 and 390x844).
+- Do NOT run `npm run build` repeatedly during minor debug loops.
+- FINAL GATE (run ONCE when the phase is ready): run `npm run db:migrate:check`, `npm run db:verify`, `npm run typecheck`, `npm test -- --runInBand`, `npm run build`, then start the production server and run the FULL unfiltered headless `npm run test:e2e` across all 5 viewports.

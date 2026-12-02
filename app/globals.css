@@ -1,0 +1,175 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+@import "react-loading-skeleton/dist/skeleton.css";
+
+:root {
+  --cu-shell: #f1f2f4;
+  --cu-topbar: #282a3e;
+  --cu-topbar-border: rgba(255, 255, 255, 0.1);
+  --cu-topbar-text: #f3f4f6;
+  --cu-topbar-muted: rgba(255, 255, 255, 0.72);
+  --cu-rail: #1e1f26;
+  --cu-rail-hover: #2d2f3a;
+  --cu-rail-text: #f9fafb;
+  --cu-rail-muted: #9ca3af;
+  --cu-page: #ffffff;
+  --cu-surface: #f7f8f9;
+  --cu-elevated: #ffffff;
+  --cu-hover: #eceef2;
+  --cu-border: #e8eaed;
+  --cu-border-strong: #d0d5dd;
+  --cu-text: #1f2024;
+  --cu-text-secondary: #535b67;
+  --cu-text-muted: #87909e;
+  --cu-accent: #5f55ee;
+  --cu-accent-hover: #4f46e5;
+  --cu-accent-soft: #eeedfd;
+  --cu-accent-text: #4f46e5;
+  --cu-status-todo: #656f7d;
+  --cu-status-progress: #2563eb;
+  --cu-status-done: #15803d;
+  --cu-topbar-h: 40px;
+  --cu-rail-w: 52px;
+  --cu-subbar-h: 48px;
+}
+
+.dark {
+  --cu-shell: #09090a;
+  --cu-topbar: #121215;
+  --cu-topbar-border: #27272b;
+  --cu-topbar-text: #f3f4f6;
+  --cu-topbar-muted: #9ca3af;
+  --cu-rail: #141417;
+  --cu-rail-hover: #232328;
+  --cu-rail-text: #ffffff;
+  --cu-rail-muted: #8a8c91;
+  --cu-page: #121214;
+  --cu-surface: #17171a;
+  --cu-elevated: #1e1e22;
+  --cu-hover: #28282d;
+  --cu-border: #2a2a30;
+  --cu-border-strong: #3b3b44;
+  --cu-text: #ececef;
+  --cu-text-secondary: #b2b4bc;
+  --cu-text-muted: #8a8c91;
+  --cu-accent: #7b68ee;
+  --cu-accent-hover: #8b7af5;
+  --cu-accent-soft: rgba(123, 104, 238, 0.18);
+  --cu-accent-text: #b7adff;
+}
+
+html[data-accent="purple"] {
+  --cu-accent: #7b68ee;
+  --cu-accent-hover: #6c56e8;
+  --cu-accent-soft: rgba(123, 104, 238, 0.16);
+}
+
+html[data-accent="blue"] {
+  --cu-accent: #1090e0;
+  --cu-accent-hover: #0d7bc2;
+  --cu-accent-soft: rgba(16, 144, 224, 0.16);
+}
+
+html[data-accent="pink"] {
+  --cu-accent: #e93d82;
+  --cu-accent-hover: #d22b6f;
+  --cu-accent-soft: rgba(233, 61, 130, 0.16);
+}
+
+html[data-accent="violet"] {
+  --cu-accent: #9b51e0;
+  --cu-accent-hover: #873dd0;
+  --cu-accent-soft: rgba(155, 81, 224, 0.16);
+}
+
+html[data-accent="indigo"] {
+  --cu-accent: #5f55ee;
+  --cu-accent-hover: #4f46e5;
+  --cu-accent-soft: rgba(95, 85, 238, 0.16);
+}
+
+html[data-accent="orange"] {
+  --cu-accent: #e8741a;
+  --cu-accent-hover: #cf6310;
+  --cu-accent-soft: rgba(232, 116, 26, 0.16);
+}
+
+html[data-accent="teal"] {
+  --cu-accent: #0d9488;
+  --cu-accent-hover: #0f766e;
+  --cu-accent-soft: rgba(13, 148, 136, 0.16);
+}
+
+html[data-accent="mint"] {
+  --cu-accent: #10b981;
+  --cu-accent-hover: #059669;
+  --cu-accent-soft: rgba(16, 185, 129, 0.16);
+}
+
+html[data-contrast="high"] {
+  --cu-border: #9ca3af;
+  --cu-text-secondary: #111827;
+}
+
+html.dark[data-contrast="high"] {
+  --cu-border: #52525b;
+  --cu-text-secondary: #e5e7eb;
+}
+
+body {
+  background-color: var(--cu-page);
+  color: var(--cu-text);
+}
+
+input[type="search"]::-webkit-search-cancel-button {
+  cursor: pointer;
+}
+
+.custom-scrollbar {
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--cu-border-strong) transparent;
+}
+
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background-color: var(--cu-border-strong);
+  border-radius: 9999px;
+}
+
+@media print {
+  body * { visibility: hidden; }
+  [data-testid="doc-print"],
+  [data-testid="list-view"],
+  [data-testid="board-view"],
+  [data-testid="calendar-view"],
+  [data-testid="table-view"],
+  [data-testid="gantt-view"],
+  [data-testid="timeline-view"],
+  [data-testid="workload-view"],
+  [data-testid="map-view"],
+  [data-testid="activity-view"],
+  [data-testid="everything-view"],
+  [data-testid="doc-print"] *,
+  [data-testid="list-view"] *,
+  [data-testid="board-view"] *,
+  [data-testid="calendar-view"] *,
+  [data-testid="table-view"] *,
+  [data-testid="gantt-view"] *,
+  [data-testid="timeline-view"] *,
+  [data-testid="workload-view"] *,
+  [data-testid="map-view"] *,
+  [data-testid="activity-view"] *,
+  [data-testid="everything-view"] * {
+    visibility: visible;
+  }
+}

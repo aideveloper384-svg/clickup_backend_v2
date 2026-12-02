@@ -1,0 +1,420 @@
+Clickup Backend Prompts
+
+For all prompts: 
+
+@.cursorrules @docs/PROJECT_CONTRACT.md @docs/FEATURE_MATRIX.md
+Strictly follow all stack, Supabase RLS, and fast E2E/build workflow rules in `.cursorrules`. Execute autonomously end-to-end on Windows PowerShell. Do not stop after planning—apply hosted Supabase migrations, run targeted checks while iterating, fix failures, and run the final `npm run build` + full `npm run test:e2e` gate once before finishing.
+
+
+Prompt 1 — Baseline Audit, Auth/Bootstrap Stabilization, RLS & Pixel-Parity App Shell
+
+You are working directly inside my local ClickUp replica project (Next.js 15 App Router, React 18, TypeScript, Tailwind CSS 3, hosted Supabase Auth/Postgres/RLS).
+The local workspace is the source of truth—do NOT overwrite, reset, clean, commit, push, or touch `.env.local`. Never print or expose `DATABASE_URL` or any secret.
+
+REFERENCE REPOSITORIES (READ-ONLY UI & PATTERN DONORS ONLY):
+- Backend patterns: https://github.com/M-SuhaibGM/clickup_backend
+- Frontend UI patterns: https://github.com/M-SuhaibGM/clickup_fontend
+- Visual parity target: https://clickup.com (authenticated workspace UX)
+
+STRICT STACK RULES:
+- Preserve hosted Supabase Auth, Postgres, RLS, SQL migrations (`scripts/migrate.js`), and memory-safe two-phase build (`scripts/build.js`).
+- NEVER introduce Docker, Firebase, Firestore, MySQL, SQLite, Prisma, Express, Passport, custom JWTs, Socket.IO, or UploadThing.
+- NEVER copy known donor defects (hardcoded "0 tasks", localStorage-only Notepad/Inbox, Google-only auth, "coming soon" controls, or unscoped user listing).
+- NEVER disable RLS, add `USING (true)` policies on private tables, skip tests, or hide layout bugs with `overflow-x: hidden`.
+
+STEP 1 — AUDIT & CREATE PERSISTENT CONTRACT:
+1. Inspect the current local files, routes, migrations (`supabase/migrations/`), and existing tests.
+2. Create/update `docs/PROJECT_CONTRACT.md` (recording our stack, RLS rules, reference repo URLs, and Definition of Done), `docs/FEATURE_MATRIX.md` (tracking all 52 ClickUp categories / Free & Paid features), and `docs/TEST_EVIDENCE.md`.
+3. Verify the baseline: run `npm run typecheck`, `npm test -- --runInBand`, `npm run db:migrate:check`, and `npm run db:verify`. Fix any failing existing tests or interrupted build issues first.
+
+STEP 2 — STABILIZE AUTH, BOOTSTRAP & EXISTING CRUD:
+1. Verify Email/Password signup/login, Google OAuth (`/auth/callback`), email confirmation (`/auth/confirm`), logout, session refresh, and server-side middleware route protection on port 3000.
+2. Confirm `bootstrap_current_user` is 100% idempotent (no duplicate workspaces/spaces/lists, recovers partially initialized accounts, works identically for Email and Google users).
+3. Verify two-user RLS isolation: User B cannot read or mutate User A's workspaces, spaces, lists, tasks, or profiles.
+
+STEP 3 — PIXEL-PARITY CLICKUP APPLICATION SHELL:
+Using ClickUp's live workspace design and the donor frontend's shell layout (AppRail, collapsible Sidebar, Workspace Switcher, Spaces tree, Topbar, Search trigger, Quick-Create modal, Profile/Theme menu):
+1. Extract reusable ClickUp design tokens (exact dark/light surface colors, borders, typography, heights, radii, status/priority badges, icons) in Tailwind/CSS without upgrading Tailwind.
+2. Build/refine the shared App Shell so every route has pixel-aligned navigation, breadcrumbs, view bar, loading skeletons, empty states, and permission-denied states.
+3. Unbuilt hub links must route cleanly to honest "Not Yet Implemented" status pages—never fake mockups.
+
+TESTING & ACCEPTANCE GATE:
+1. Test in a real browser across 5 viewports: 1920x1080, 1440x900, 1280x800, 768x1024, and 390x844. Verify zero horizontal overflow (`scrollWidth <= innerWidth`), zero clipped forms/controls, and zero console/hydration errors.
+2. Run `npm run typecheck`, unit tests, browser E2E tests, `npm run db:verify`, and `npm run build`, then smoke-test the production server on `http://localhost:3000`.
+3. Update `docs/FEATURE_MATRIX.md` and `docs/TEST_EVIDENCE.md` with exact pass/fail outputs and screenshot paths.
+
+
+Prompt 2 — Full Workspace Hierarchy & Core Task Lifecycle
+
+Read `docs/PROJECT_CONTRACT.md` and `docs/FEATURE_MATRIX.md`. Preserve the existing Next.js 15 + Hosted Supabase stack, RLS policies, and all passing tests.
+Inspect `https://github.com/M-SuhaibGM/clickup_backend` and `https://github.com/M-SuhaibGM/clickup_fontend` strictly as read-only UI/interaction references, and reimplement everything in Supabase Postgres + RLS + Next.js Server Actions/Route Handlers.
+
+SCOPE — HIERARCHY & CORE TASKS:
+1. Complete Workspace Hierarchy (Workspace → Space → Folder → Subfolder → List → Task, plus folderless Lists):
+   - Additive SQL migrations for `folders` (supporting `parent_folder_id` for subfolders), folder colors, list metadata (owner, priority, info), `favorites`, `recents`, and soft-delete `archived_at` / `deleted_at` (Archive & Trash with restore).
+   - Sidebar tree with expand/collapse, inline creation, rename, duplicate, archive/restore, drag/reorder, and custom sidebar sections.
+2. Complete Task Lifecycle:
+   - Quick-create and full-create modals.
+   - Task name, readable custom/sequential Task ID, rich description, custom statuses & status groups (Open/Active/Done/Closed), priorities, tags & Tag Manager, start/due dates, relative dates, durations, time estimates & rollups.
+   - Multiple assignees (`task_assignees`), watchers/followers, nested subtasks, checklists & checklist templates.
+   - Duplicate, merge, move, copy between Lists, Tasks/Subtasks in Multiple Lists, archive/restore, private tasks, basic recurring tasks, and Bulk Action Toolbar (multi-select status, assignee, priority, dates, move, delete).
+
+VISUAL PARITY & SECURITY:
+- Match ClickUp's sidebar hierarchy density, inline hover actions, status pills, priority flags, and floating Bulk Action Toolbar pixel-for-pixel.
+- Enable strict RLS on every new table (`folders`, `tags`, `task_tags`, `checklists`, `favorites`, `task_lists`, etc.) scoped to workspace membership.
+
+TESTING & ACCEPTANCE GATE:
+1. Run `npm run db:migrate` and `npm run db:migrate:check`.
+2. Add unit, integration, two-user RLS isolation tests, and Playwright E2E tests covering full hierarchy CRUD, nested subtasks, bulk updates, archive/restore, and reload persistence.
+3. Audit all 5 viewports (1920x1080 down to 390x844), run `npm run typecheck`, `npm test -- --runInBand`, E2E tests, and `npm run build`.
+4. Update `docs/FEATURE_MATRIX.md` and `docs/TEST_EVIDENCE.md`.
+
+
+Prompt 3 — Task Detail Modal, All Custom Fields, Comments & Supabase Storage Attachments
+
+Read `docs/PROJECT_CONTRACT.md` and `docs/FEATURE_MATRIX.md`. Preserve all passing functionality and the Hosted Supabase architecture.
+Consult `M-SuhaibGM/clickup_backend` and `M-SuhaibGM/clickup_fontend` as read-only UX references for Task Detail modal layout, comments, and attachments—reimplement file storage with **Supabase Storage** (never UploadThing) and realtime updates with **Supabase Realtime** (never Socket.IO).
+
+SCOPE — TASK DETAIL, CUSTOM FIELDS, COLLABORATION & FILES:
+1. Full Task Detail View (`/t/[taskId]` and modal overlay):
+   - ClickUp two-column layout (main content left, Activity & Comments right sidebar, top breadcrumbs, status switcher, share/copy-link, cover image, task layout switcher).
+   - Dependencies (Blocking / Waiting On / Linked Tasks / Linked Docs) with cycle prevention, dependency warnings, incomplete-task warnings, and parent/subtask date remapping.
+2. Comments & Real-Time Collaboration:
+   - Rich-text comments, edit/delete, threaded replies, emoji reactions, `@mentions` (users, tasks, Docs), Assigned Comments with resolve/reopen, convert comment to task, scheduled-send comments (entitlement-aware), and full audit-safe Task Activity timeline.
+   - Live updates via Supabase Realtime (verified across two browser contexts).
+3. Complete Custom Fields System:
+   - Custom Field Manager (create, reorder, pin, require, hide from guests, scope by List/Space/Task Type).
+   - Implement all field types: Text, Long Text, Number, Money/Currency, Dropdown, Labels, Date, Checkbox, People, Email, Phone, Website, Location, Rating, Progress (Manual & Auto), Files, Voting, Signature, Relationship, Tasks, Formula (safe parser/evaluator), and Rollup.
+   - Column calculations (sum, avg, min, max, count).
+4. Attachments & Media (Private Supabase Storage):
+   - Drag-and-drop upload, MIME/size validation, private bucket RLS policies scoped to workspace membership, signed URLs with expiry, inline image/PDF/code/video preview, download all, version history, and Proofing (pinned image/PDF annotations).
+   - Ensure file deletion cleans up both DB metadata and Supabase Storage objects.
+
+TESTING & ACCEPTANCE GATE:
+1. Verify two-user collaboration in separate browser contexts (realtime comments + mentions + activity) and confirm an outsider cannot access private task URLs, custom fields, or Storage signed paths.
+2. Test invalid formulas, circular dependency rejection, upload failure rollback, XSS sanitization on rich text, and reload persistence.
+3. Verify visual parity across all 5 viewports, run full regression tests + `npm run typecheck` + `npm run build`, and update `docs/FEATURE_MATRIX.md`.
+
+
+Prompt 4 — All Project Views, View Infrastructure & Scheduling
+
+Read `docs/PROJECT_CONTRACT.md` and `docs/FEATURE_MATRIX.md`. Preserve all passing tests and Supabase RLS. Every view MUST read/write the exact same persisted Supabase task data—zero mock datasets.
+
+SCOPE — ALL CLICKUP VIEWS & VIEW BAR:
+1. Shared View Infrastructure (Top View Bar & Toolbar):
+   - Create, rename, duplicate, reorder, pin, favorite, and delete views; Private, Default, Protected, and Required views; custom view icons; Public/Embedded read-only sharing with revocable tokens.
+   - Advanced Filters (AND/OR filter groups across status, assignee, priority, dates, tags, Custom Fields) + Saved Filters; Grouping & Subgrouping; Multi-column Sorting; Me Mode; Search within view; Closed-task & Subtask display modes; Show/Hide/Resize columns; Print & CSV Export.
+2. Core & Advanced Views (Pixel-Parity with ClickUp):
+   - **List View:** Collapsible status groups, inline editing, custom field columns, column calculations, bulk selection.
+   - **Board (Kanban) View:** Status columns, subgroups, drag-and-drop with persisted ordering & rollback on failure, WIP limits with visual warnings, keyboard-accessible move alternative.
+   - **Table View:** Spreadsheet-grade inline editing, sticky columns, custom fields, pagination/virtualization, CSV export.
+   - **Calendar View:** Month/Week/Day/Agenda modes, drag/resize dates, click-to-create on date, timezone-safe overdue/unscheduled drawer, future recurring task preview.
+   - **Gantt View:** Zoom scales (day/week/month/quarter), drag/resize bars, visual dependency lines & rescheduling, Baselines, Critical Path, Slack Time, skip non-working days, PDF export.
+   - **Timeline View:** Horizontal swimlanes (by assignee/status/priority) with hours/days/weeks scale.
+   - **Workload & Team Views:** Capacity planning using Time Estimates/Points, custom working hours, custom daily capacity, Work by Day, and Personal Time Off (PTO).
+   - **Map View** (renders tasks with Location Custom Fields), **Activity View**, **Everything View**, **Overview**, and safe **Embed View**.
+
+TESTING & ACCEPTANCE GATE:
+1. Cross-view consistency E2E test: create/edit a task in List → drag status in Board → reschedule in Calendar/Gantt → verify identical persisted state in Table and after reload.
+2. Test known deterministic datasets for Gantt Critical Path, Workload capacity, and timezone boundaries; test cross-workspace denial on public/private views.
+3. Audit all 5 viewports, run full regression suite + `npm run build`, and update `docs/FEATURE_MATRIX.md`.
+
+
+Prompt 5 — Home, My Work, Inbox, Reminders & Global Search (Command Bar)
+
+Read `docs/PROJECT_CONTRACT.md` and `docs/FEATURE_MATRIX.md`. Replace any placeholder or localStorage-only behavior with real Supabase-backed features.
+Use `M-SuhaibGM/clickup_fontend` only as a visual reference for Home cards and Command Palette—never copy its localStorage-only Inbox/Reminders or hardcoded empty states.
+
+SCOPE — PERSONAL PRODUCTIVITY & GLOBAL SEARCH:
+1. Home & My Work (`/[id]/home`):
+   - Customizable, drag-rearrangeable Home cards with persisted per-user layout: **Recents**, **Favorites**, **My Work** (To Do / Today / Overdue / Upcoming / Unscheduled), **Assigned to Me**, **Personal Priorities** (drag-reorderable), **Personal List**, **Assigned Comments**, **Agenda / Calendar Glance**, and **Reminders**.
+2. Inbox & Real-Time Notifications (`/[id]/inbox`):
+   - Real DB-backed notifications triggered by assignments, `@mentions`, replies, status/due-date changes, and reminders.
+   - Tabs: **Important (Primary)**, **Other**, **Snoozed/Later**, and **Cleared**.
+   - Actions: Mark read/unread, mark all read, snooze, mute thread, clear/restore, Focus Mode, deep-link to exact task/comment/doc, and per-user notification settings (in-app, email, browser push).
+   - Live unread badge via Supabase Realtime.
+3. Reminders:
+   - Personal and Delegated reminders with date/time, recurrence, attachments, linked tasks/comments, complete/snooze/reschedule/delete.
+4. Global Search & Command Bar (`Cmd/Ctrl + K`):
+   - Fast indexed Postgres full-text search across permitted Tasks, Subtasks, Comments, Docs, Lists, Spaces, Channels, and People.
+   - Type/location/assignee filters, recent searches, quick-action commands (create task/doc/reminder, switch theme/workspace), keyboard navigation, and Connected Search adapter boundary.
+
+TESTING & ACCEPTANCE GATE:
+1. Two-user security test: confirm Global Search, Inbox, and Reminders NEVER leak titles, counts, or snippets from another user's workspace or private items.
+2. Test realtime notification delivery across two browser tabs, delegated reminder permissions, Focus Mode, and reload persistence.
+3. Verify 5-viewport pixel parity, run full regression suite + `npm run build`, and update `docs/FEATURE_MATRIX.md`.
+
+
+Prompt 6 — Docs, Wikis, Notepad, Sheets, Whiteboards & Mind Maps
+
+Read `docs/PROJECT_CONTRACT.md` and `docs/FEATURE_MATRIX.md`. Replace the static `/[id]/docs` and `/[id]/whiteboards` placeholders with full, server-backed collaborative editors stored in Supabase Postgres + Realtime.
+
+SCOPE — KNOWLEDGE & VISUAL COLLABORATION:
+1. Docs Hub, Wikis, Meeting Notes & Notepad (`/[id]/docs`):
+   - Docs Hub with search, filters, tags, cover images, Private/Public/Protected Docs, Doc Wikis (verified source-of-truth badge), Meeting Notes, server-backed persistent Notepad, and basic Sheets view.
+   - Nested Pages hierarchy, Doc/Page templates, export (Markdown/HTML/PDF) and print, version history with diff/restore, and granular view/comment/edit permissions.
+   - Rich-Text Block Editor (e.g., Tiptap/ProseMirror): headings, lists, checklists, tables, multi-column layouts, callouts/content blocks, synced blocks, code blocks, LaTeX math, `@mentions`, slash commands (`/`), link previews, inline comments, and "Convert selection to Task".
+   - Real-time multi-user editing & presence cursors via Supabase Realtime (conflict-safe persistence, not last-write-wins overwrites).
+2. Whiteboards (`/[id]/whiteboards`):
+   - Whiteboards Hub + infinite pan/zoom canvas (shapes, sticky notes, freehand draw, text, frames, images, smart connectors, align/layer/group, undo/redo, templates, presentation mode, PNG/PDF export).
+   - Live embedded ClickUp Tasks & Docs on the canvas, convert sticky notes/shapes directly into real persisted Tasks, live multi-user cursors/presence, and versioned JSON board persistence in Supabase.
+3. Mind Maps (Task & Blank Mode):
+   - Create/reparent/reorder nodes, automatic re-layout, color by List/Status, convert nodes to real Tasks, keyboard navigation, and persistence.
+
+TESTING & ACCEPTANCE GATE:
+1. Two-browser collaborative editing test for Docs and Whiteboards: edit simultaneously, disconnect/reconnect, reload, and verify conflict-safe persistence and version restore.
+2. Security test: verify Private/Protected Docs and Whiteboards reject unauthorized users via RLS and sanitize rich text/embeds against XSS.
+3. Audit 5 viewports, run full regression suite + `npm run build`, and update `docs/FEATURE_MATRIX.md`.
+
+Chats:
+
+Chat 1:
+
+@.cursorrules @docs/PROJECT_CONTRACT.md @docs/FEATURE_MATRIX.md
+
+Strictly follow the stack and Supabase RLS rules in docs/PROJECT_CONTRACT.md and the fast E2E/build workflow in .cursorrules. Execute autonomously end-to-end on Windows PowerShell. Do not stop after planning. Apply hosted Supabase migrations, run targeted checks while iterating, fix failures, and run the final npm run build and full npm run test:e2e gate once before finishing.
+
+CURRENT PROMPT: Prompt 6, part 1 of 6. Build the Docs hub, nested pages, permissions, and notepad. Do not build the block editor, realtime cursors, whiteboards, or mind maps. Do not rewrite prompts 1 through 5. Replace the static /[id]/docs placeholder. Leave /[id]/whiteboards on its Not Yet Implemented page.
+
+Stack lock: Next.js 15.0.3, React 18.3.1, Tailwind CSS 3.4.1, hosted Supabase Auth, Postgres, RLS, and Realtime. Additive SQL only, next migration after 0015. No USING (true). No Prisma, Docker, Firebase, Socket.IO, UploadThing, Next 16, React 19, or Tailwind 4. Donor repos are read-only. Rewrite every data call onto this app's Supabase client. Run each npm command as its own PowerShell step. Do not run npm run dev.
+
+Docs hub, ClickUp behavior:
+- Search by title and page text. Filters for All, My docs, Private, Wikis, and Meeting notes. Tags. A cover image stored in a private bucket and opened with a signed URL.
+- Create a doc, rename it, and delete it. Nested pages can be created, renamed, reordered, and reparented. The tree survives reload.
+- Private: only the creator and people with a grant can read it. Protected: workspace members can read it, and only an editor or admin can change it. Public inside the workspace: members can read it. A revocable link grants view-only access to the shared page.
+- doc_permissions stores view, comment, or edit per user. The permission control writes that row. RLS enforces it. A user with comment cannot update the page body.
+- Wiki is a doc kind with a verified badge that only an editor can turn on. Meeting notes is a doc kind. Both appear in the hub filters.
+- Templates: save a doc as a template and create a new doc from it, including its pages.
+- Notepad: one server-backed note per user per workspace. Typing, reloading, and signing in as the other user does not show the first user's note.
+
+Tests: a second user is denied on a private doc, a comment grant cannot save the body, a nested page and the notepad survive reload, and the hub search finds the new doc. Run typecheck, unit tests, and E2E_FILTER for this part at 1440x900 and 390x844 while iterating. Then the full gate once: db:migrate:check, db:verify, typecheck, npm test -- --runInBand, npm run build, and full npm run test:e2e on all five viewports. Stop the production server. Update the matrix and TEST_EVIDENCE.md. End with VERIFIED, PARTIAL, and MISSING counts for this part only. A hub card that does not read from Supabase is MISSING.
+
+
+Chat 2: 
+
+@.cursorrules @docs/PROJECT_CONTRACT.md @docs/FEATURE_MATRIX.md
+
+Strictly follow the stack and Supabase RLS rules in docs/PROJECT_CONTRACT.md and the fast E2E/build workflow in .cursorrules. Execute autonomously end-to-end on Windows PowerShell. Do not stop after planning. Apply hosted Supabase migrations, run targeted checks while iterating, fix failures, and run the final npm run build and full npm run test:e2e gate once before finishing.
+
+CURRENT PROMPT: Prompt 6, part 2 of 6. Build the Doc block editor, inline comments, and export. The hub and permissions from part 1 stay. Do not build realtime cursors, whiteboards, or mind maps. Do not replace the whole page with the last keystroke of another user. Save the current user's document on blur and as a version snapshot. Conflict-safe collaboration is part 3.
+
+Stack lock: Next.js 15.0.3, React 18.3.1, Tailwind CSS 3.4.1, hosted Supabase. Tiptap is allowed. Additive SQL only. No Prisma, Docker, Firebase, Socket.IO, or UploadThing. Run each npm command as its own PowerShell step. Do not run npm run dev.
+
+Editor, ClickUp behavior:
+- Slash commands insert a heading, bulleted list, numbered list, checklist, table, multi-column layout, callout, code block, and LaTeX block. Each one renders and survives reload.
+- @ opens users, tasks, and docs in this workspace. Choosing one inserts a real reference. The old "Docs are not yet implemented" mention becomes a doc mention.
+- Pasting an https link stores a preview title. Script and iframe markup in the document is stripped on save and on render.
+- Selecting text can add an inline comment. The comment is anchored to that text, and a comment-only user can add one but cannot change the paragraph.
+- Convert selection to Task creates a real task whose name is the selected text and links it back to the doc.
+- Export downloads Markdown and HTML of the current page. PDF downloads a real PDF file. Print shows the page content without the app shell.
+
+Tests: create a heading from the slash menu, reload it, mention a doc, convert a selection into a task that exists in the list, reject a document that contains a script tag, and confirm the Markdown export contains the heading. Run the filtered phase at two viewports, then the full gate once. Stop the production server. End with VERIFIED, PARTIAL, and MISSING for this part only.
+
+Chat 3: 
+
+@.cursorrules @docs/PROJECT_CONTRACT.md @docs/FEATURE_MATRIX.md
+
+Strictly follow the stack and Supabase RLS rules in docs/PROJECT_CONTRACT.md and the fast E2E/build workflow in .cursorrules. Execute autonomously end-to-end on Windows PowerShell. Do not stop after planning. Apply hosted Supabase migrations, run targeted checks while iterating, fix failures, and run the final npm run build and full npm run test:e2e gate once before finishing.
+
+CURRENT PROMPT: Prompt 6, part 3 of 6. Build version history, synced blocks, basic Sheets, and conflict-safe Doc collaboration. Do not build whiteboards or mind maps.
+
+Stack lock: Next.js 15.0.3, React 18.3.1, Tailwind CSS 3.4.1, hosted Supabase Realtime. Yjs and the Tiptap collaboration extensions are allowed. Additive SQL only. No Socket.IO. No last-write-wins overwrite of the whole document. Run each npm command as its own PowerShell step. Do not run npm run dev.
+
+Behavior:
+- Store append-only Yjs updates for each page. Two browsers edit the same page at the same time, one types ALPHA and the other types BETA, then both words are present after disconnect, reconnect, and reload. A snapshot of the HTML column must not replace the merged document.
+- Show the other user's presence caret and name on the page.
+- Version history lists snapshots, shows a diff against the current page, and restore brings that content back without deleting the later version from history.
+- A synced block edited on one page shows the same content on the second page after reload.
+- Meeting notes uses a template with attendees, agenda, and action items, and it is still the meeting-notes kind in the hub.
+- The verified Wiki badge from part 1 stays editable only by an editor.
+- Basic Sheets: add and remove rows and columns, edit a cell, and reload. Two users editing two different cells both survive. The same cell keeps the later edit. Saving the sheet must not wipe the other cell.
+
+Tests must use two browser contexts for ALPHA and BETA, version restore, and the two sheet cells. Run the filtered phase at two viewports, then the full gate once. Stop the production server. End with VERIFIED, PARTIAL, and MISSING for this part only. Last-write-wins of the whole page is MISSING, not VERIFIED.
+
+
+Repair:
+
+@.cursorrules @docs/PROJECT_CONTRACT.md @docs/FEATURE_MATRIX.md
+
+Strictly follow the stack and Supabase RLS rules in docs/PROJECT_CONTRACT.md and the fast E2E/build workflow in .cursorrules. Execute autonomously end-to-end on Windows PowerShell. Do not stop after planning. Apply hosted Supabase migrations, run targeted checks while iterating, fix failures, and run the final npm run build and full npm run test:e2e gate once after the file check is clean.
+
+CURRENT PROMPT: the user opened the built app and could not create a doc. The Docs hub does not behave like ClickUp. Previous VERIFIED reports are not evidence. Fix the demo path first, then audit and finish every in-scope feature through Prompt 6 chat 3. Do not build whiteboards or mind maps. Leave /[id]/whiteboards on the Not Yet Implemented page. Do not claim a pixel copy of clickup.com.
+
+Stack lock: Next.js 15.0.3, React 18.3.1, Tailwind CSS 3.4.1, hosted Supabase Auth, Postgres, RLS, and Realtime. Yjs and Tiptap are allowed. Additive SQL only. No Prisma, Docker, Firebase, Socket.IO, UploadThing, Next 16, React 19, or Tailwind 4. Run each npm command as its own PowerShell step. Do not run npm run dev.
+
+Demo path, do this before the audit:
+- The Docs hub has a visible New Doc button. Clicking it inserts a doc for the signed-in user and opens that doc. A failed insert shows the Supabase error on the page. Reloading the hub shows the new doc.
+- The hub is a ClickUp-style docs home: a Docs title, search, filter chips for All, My docs, Private, Wikis, and Meeting notes, tag filter, and cards with title, cover, kind, and updated time. An empty hub shows New Doc, not a blank page.
+- Opening a doc shows a page tree on the left and the editor on the right. The title is editable. Nested pages can be added from that tree. Typing a heading and reloading shows that heading.
+- Private, protected, and public behave as already specified. A comment-only user can comment and cannot edit. Tags can be added and used as a filter.
+
+Then re-open the files for prompts 1 through 5 and Prompt 6 chats 1 through 3. Mark VERIFIED only when the control persists, reloads, and enforces its rule. Fix every PARTIAL and MISSING item. Repeat until those counts are 0.
+
+Chat 3 is in scope even if an earlier chat skipped it:
+- Two browsers type ALPHA and BETA on the same page. Both words remain after disconnect, reconnect, and reload. Replacing the whole page with the last save is a failure.
+- The other user's caret and name are visible.
+- Version history shows a diff and restore keeps the later version in the list.
+- A synced block edited on one page matches on the second page after reload.
+- A sheet keeps both cells when two users edit different cells.
+- Meeting notes have attendees, agenda, and action items.
+
+Also confirm the prompt 1–5 paths still work: sign-in, create a task, comment, Board move, Calendar 06:00 row, Gantt weekend drag, Home, Inbox, search, and a private doc denied to the other user.
+
+Tests must click the on-screen New Doc button, land in the editor, reload the hub, and see that doc. Add the two-browser ALPHA and BETA test if chat 3 is missing. Run typecheck and unit tests after each fix. Run E2E_FILTER for the doc-create path at 1440x900 and 390x844. Do not run npm run build inside the loop.
+
+When the file check is clean, run db:migrate:check, db:verify, typecheck, npm test -- --runInBand, npm run build, and the full npm run test:e2e on all five viewports. Stop the production server. Update the matrix and TEST_EVIDENCE.md from the files. End with VERIFIED, PARTIAL, and MISSING for the demo path and for chat 3.
+
+
+Chat 4: 
+
+@.cursorrules @docs/PROJECT_CONTRACT.md @docs/FEATURE_MATRIX.md
+
+Strictly follow the stack and Supabase RLS rules in docs/PROJECT_CONTRACT.md and the fast E2E/build workflow in .cursorrules. Execute autonomously end-to-end on Windows PowerShell. Do not stop after planning. Apply hosted Supabase migrations, run targeted checks while iterating, fix failures, and run the final npm run build and full npm run test:e2e gate once before finishing.
+
+CURRENT PROMPT: Prompt 6, part 4 of 6. Replace the /[id]/whiteboards placeholder with a whiteboard hub and an infinite canvas. Do not build live cursors, embedded tasks, or mind maps. Those are part 5.
+
+Stack lock: Next.js 15.0.3, React 18.3.1, Tailwind CSS 3.4.1, hosted Supabase. Additive SQL only. No Prisma, Socket.IO, or UploadThing. Images go to a private bucket and open with signed URLs. Run each npm command as its own PowerShell step. Do not run npm run dev.
+
+Behavior:
+- Hub: create, rename, delete, search. Private and protected use the same rules as docs. A second user cannot open a private board.
+- Infinite pan and zoom, not a fixed-size box. Tools: rectangle, ellipse, sticky note, freehand, text, frame, image, and a connector between two items.
+- Align, layer forward and backward, and group. Undo and redo. Templates create a board with items already on it. Presentation mode walks frames in order.
+- Persist every item in Supabase. Reload restores position, size, text, and connections. Keep a versioned JSON snapshot and restore one.
+- Export PNG and a real PDF. Text and image URLs are sanitized. A javascript: URL is not stored.
+
+Tests: draw a sticky, reload it, deny the second user on a private board, undo a delete, and restore a version. Run the filtered phase at two viewports, then the full gate once. Stop the production server. End with VERIFIED, PARTIAL, and MISSING for this part only.
+
+
+Chat 5:
+
+@.cursorrules @docs/PROJECT_CONTRACT.md @docs/FEATURE_MATRIX.md
+
+Strictly follow the stack and Supabase RLS rules in docs/PROJECT_CONTRACT.md and the fast E2E/build workflow in .cursorrules. Execute autonomously end-to-end on Windows PowerShell. Do not stop after planning. Apply hosted Supabase migrations, run targeted checks while iterating, fix failures, and run the final npm run build and full npm run test:e2e gate once before finishing.
+
+CURRENT PROMPT: Prompt 6, part 5 of 6. Build whiteboard collaboration, live embeds, and mind maps. The canvas from part 4 stays.
+
+Stack lock: Next.js 15.0.3, React 18.3.1, Tailwind CSS 3.4.1, hosted Supabase Realtime. Additive SQL only. No Socket.IO. Board changes are element-level operations, not a replace of the whole board JSON on every move. Run each npm command as its own PowerShell step. Do not run npm run dev.
+
+Whiteboard behavior:
+- Two browsers show each other's presence cursor and name. One adds a sticky while the other moves a shape. After disconnect, reconnect, and reload, both changes remain.
+- A task embed and a doc embed on the canvas show the live task name and doc title. Renaming the task updates the canvas after reload.
+- Convert a sticky or shape into a real task. The task exists in a list, and the canvas item links to it.
+
+Mind maps, ClickUp behavior:
+- Blank mode and Task mode. Task mode builds nodes from the tasks in a chosen list.
+- Create, reparent, and reorder nodes. Automatic layout runs after a reparent. Color nodes by list or by status.
+- Convert a blank-mode node into a real task.
+- Arrow keys move the selection. Tab creates a child. Enter creates a sibling. Reload restores the tree.
+
+Tests use two browser contexts for the sticky-plus-shape case, convert one sticky into a task, and reparent a mind-map node. Run the filtered phase at two viewports, then the full gate once. Stop the production server. End with VERIFIED, PARTIAL, and MISSING for this part only.
+
+
+Chat 6:
+
+@.cursorrules @docs/PROJECT_CONTRACT.md @docs/FEATURE_MATRIX.md
+
+Strictly follow the stack and Supabase RLS rules in docs/PROJECT_CONTRACT.md and the fast E2E/build workflow in .cursorrules. Execute autonomously end-to-end on Windows PowerShell. Do not stop after planning. Fix every partial or missing item, then run the final npm run build and full npm run test:e2e gate once.
+
+CURRENT PROMPT: Prompt 6, part 6 of 6. Audit the files on disk. Previous chat reports are not evidence. Do not start prompt 7. Do not claim a pixel match of clickup.com.
+
+Re-open the docs, whiteboard, and mind-map files. Mark VERIFIED only when the control persists, reloads, and enforces its rule. Then fix every PARTIAL and MISSING item and re-read the files. Repeat until the counts are PARTIAL 0 and MISSING 0.
+
+The checklist is: hub search, filters, tags, cover, private, public, protected, permission levels, nested pages, templates, notepad, wiki badge, meeting notes, slash blocks, mentions of users, tasks, and docs, link previews, inline comments, convert selection to task, Markdown, HTML, PDF, print, XSS sanitizing, Yjs merge of simultaneous edits, presence carets, version diff and restore, synced blocks, sheets cell merge, whiteboard pan and zoom, all canvas tools, align, layer, group, undo, templates, presentation, PNG, PDF, version restore, private board denial, live cursors, task and doc embeds, convert sticky to task, both mind-map modes, reparent, auto layout, color, keyboard, and reload.
+
+Run typecheck and unit tests after each fix pass. Do not run the full build inside the loop. When the file check is clean, run db:migrate:check, db:verify, typecheck, npm test -- --runInBand, npm run build, and full npm run test:e2e on all five viewports. Stop the production server. Update docs/FEATURE_MATRIX.md and docs/TEST_EVIDENCE.md from the files. End with VERIFIED, PARTIAL, and MISSING for this checklist.
+
+
+Prompt 7 — Real-Time Chat, Channels, Direct Messages, Posts, Meetings & SyncUps
+
+Read `docs/PROJECT_CONTRACT.md` and `docs/FEATURE_MATRIX.md`.
+Inspect `M-SuhaibGM/clickup_backend` and `M-SuhaibGM/clickup_fontend` as read-only UX references for Channels, DMs, Posts, and Reactions—reimplement the entire transport layer with **Supabase Realtime** and **Supabase Postgres + RLS** (never Socket.IO).
+
+SCOPE — CLICKUP CHAT & SYNCUPS:
+1. Chat, Channels & Direct Messages:
+   - Workspace Channels, Location-linked Channels (auto-linked to Spaces/Folders/Lists), 1:1 Direct Messages, and Group DMs.
+   - Channel CRUD, privacy (public/private), topic/description, membership management, archive, and Chat sidebar.
+   - Rich messages: formatting, code blocks, attachments (Supabase Storage), `@mentions`, threaded replies, quote replies, forwarding, pinned messages, FollowUps, Save for Later, Drafts & Sent, custom emojis/reactions, scheduled messages, and Posts/Discussion cards.
+   - ClickUp signature workflow: **Create Task from Message** (linking the task back to the message) and embed live Task/Doc/Dashboard cards in chat.
+   - Typing indicators, online presence, read/unread cursors, message search, infinite-scroll pagination, and rate limiting.
+2. Meetings Hub & SyncUps:
+   - Meetings Hub listing upcoming/past meetings, linked tasks, and meeting chat history.
+   - SyncUps audio/video call UI (WebRTC / real provider adapter): invite participants, screen share, picture-in-picture, screen annotations, virtual backgrounds, connect tasks to SyncUp. If external TURN/SFU/transcription credentials are absent, wire the complete real boundary and mark only the external media relay `BLOCKED_EXTERNAL` in `docs/BLOCKERS.md`.
+
+TESTING & ACCEPTANCE GATE:
+1. Two-user live browser test: send messages, threads, reactions, edits, deletes, typing indicators, unread counts, and "Create Task from Message"; verify a removed Channel member immediately loses DB and Realtime access.
+2. Verify 5-viewport pixel parity, run full regression suite + `npm run build`, and update `docs/FEATURE_MATRIX.md`.
+
+
+Prompt 8 — Time Tracking, Timesheets, Sprints & Goals (OKRs)
+
+Read `docs/PROJECT_CONTRACT.md` and `docs/FEATURE_MATRIX.md`. Build these modules BEFORE Dashboards so all reporting widgets in Step 9 run on real live data.
+Use `M-SuhaibGM/clickup_backend` as a read-only reference for timer/manual entry UX, reimplemented in Supabase Postgres + RLS.
+
+SCOPE — TIME, AGILE SPRINTS & GOALS:
+1. Time Tracking & Timesheets (`/[id]/timesheets`):
+   - Global header timer & per-task start/stop timer (persists across reload/restart; prevents accidental duplicate active timers per user).
+   - Manual time entries, track time without a task, billable toggle, hourly rates (member/project/task), entry notes, time tags, and automatic time-tracking rollups on parent tasks/Lists.
+   - Timesheets (My Time & Team Timesheets): weekly/period grid, submit for approval, manager review/comment/approve/reject, and **locked entries** (enforced by Postgres RLS/triggers so approved entries cannot be edited by non-admins).
+   - Time reports & CSV export with timezone/rounding accuracy.
+2. Sprints & Agile Management:
+   - Sprint Folders, Sprint Subfolders, Sprint Lists with start/end dates & active/completed statuses, Epics, Sprint Backlog, and **Sprint Spillover** (move unfinished tasks to next sprint automatically or on completion).
+   - Sprint Points (task & per-assignee), subtask point rollups, and Sprint templates/headers.
+3. Goals & OKRs (`/[id]/goals`):
+   - Goal Folders, Goal CRUD, owners, deadlines, permissions/sharing.
+   - Targets: Number, Currency, True/False, Task-linked, and Milestone targets with **automatic live progress rollup** as linked tasks complete, plus progress history.
+
+TESTING & ACCEPTANCE GATE:
+1. Test timer persistence across page reload, locked-timesheet RLS enforcement, sprint spillover rollover, and automatic Goal progress calculation when a linked task is marked Done.
+2. Verify 5-viewport pixel parity, run full regression suite + `npm run build`, and update `docs/FEATURE_MATRIX.md`.
+
+
+Prompt 9 — Dashboards, All Reporting Cards, Forms, Automations & Templates
+
+Read `docs/PROJECT_CONTRACT.md` and `docs/FEATURE_MATRIX.md`. Replace `/[id]/dashboards` and `/[id]/pulse` placeholders with real data-driven analytics, plus Forms, Automations, and Templates.
+
+SCOPE — DASHBOARDS, PULSE, FORMS, AUTOMATIONS & TEMPLATES:
+1. Dashboards Hub & Reporting Cards (`/[id]/dashboards`):
+   - Dashboard CRUD, drag/resize grid layout, Dashboard-level filters, Private/Shared permissions, Drill-down into source tasks (with inline status/assignee edits), Card export & Dashboard PDF export, Scheduled Dashboard reports, and Dashboard templates.
+   - Implement real-data Dashboard Cards (zero hardcoded charts):
+     - **Custom & Task Cards:** Bar, Line, Pie/Donut, Battery, Calculation, Task List/Table, Portfolio, Notes, Bookmark, Embed cards (Figma, Google Docs/Sheets/Slides, YouTube, Typeform).
+     - **Status, Priority, Assignee & Tag Cards:** Tasks by Assignee, Assigned/Unassigned, Completed Report, Priority Breakdown & Over Time, Status Over Time, Time in Status, Workload by Status, Tag Usage & Over Time, Who's Behind, Worked On, Workspace Points.
+     - **Sprint & Time Cards:** Sprint Burndown, Burnup, Velocity, Cumulative Flow, Cycle Time, Lead Time, Sprint Task Report, Time Reporting, Billable Report, Time Estimated/Tracked, Timesheet card.
+2. Pulse & Teams Hub (`/[id]/pulse`):
+   - Real Workspace Activity feed, Who's Online (consented presence), Collaboration Detection, Teams Hub, People Overview, and Org Chart.
+3. Forms Hub & Form View:
+   - Visual Form builder (all standard & custom field inputs, required validation, hidden fields, one-question-per-page, conditional & nested logic, branding controls, public/authenticated links, spam/rate limiting) that creates real persisted Tasks in the mapped List + Submission Table view.
+4. Automations Engine & Recurring Work:
+   - Automation Manager (Triggers → Multiple Conditions → Multiple Actions), Suggested Automations, Task/Chat/Email/Webhook Automations, idempotency keys, retry/backoff, loop prevention, Activity/Usage logs, and monthly Action quota tracking.
+5. Template Center:
+   - Save & apply Task, Checklist, Doc, Page, List, Folder, Space, View, Whiteboard, and Dashboard templates with date remapping and sharing controls.
+
+TESTING & ACCEPTANCE GATE:
+1. Seed a deterministic test dataset and assert exact calculated outputs for Dashboard charts (Velocity, Burndown, Billable totals, Time in Status).
+2. Run cross-feature E2E test: Public Form submission → creates Task → fires Automation → assigns user & sends Inbox notification → updates Dashboard widget live.
+3. Verify 5-viewport pixel parity, run full regression suite + `npm run build`, and update `docs/FEATURE_MATRIX.md`.
+
+
+Prompt 10 — Enterprise Permissions, Plan Entitlements, Imports/API/Webhooks, Clips, AI Brain/Agents & Final Audit
+
+Read `docs/PROJECT_CONTRACT.md` and `docs/FEATURE_MATRIX.md`. Complete the remaining paid/enterprise/AI capabilities and execute the final exhaustive system audit.
+
+SCOPE — ENTERPRISE, INTEGRATIONS, CLIPS, AI BRAIN & FINAL AUDIT:
+1. Granular Permissions, Administration & Plan Entitlements:
+   - Roles: Owner, Admin, Member, Limited Member, Chat Collaborator, Guest (view-only & permission-controlled), Custom Roles & Custom Permissions (ACLs).
+   - Workspace Settings: People page (with Custom Fields & CSV export), Private-by-default Spaces, Public-link expiration, Request Access, Workspace Audit Logs, Session Management, White Labeling, Authenticator-app 2FA, and SSO/SCIM adapter boundaries.
+   - Configurable Plan Entitlement Engine covering **Free Forever, Core, Business, Business Plus, Enterprise, and Max** (enforcing storage caps, Space/List/Form/Whiteboard limits, Automation Action quotas, AI Credit pools, and trial counters) with test-mode workspace plan switcher (never simulate real billing charges).
+2. Imports, Exports, Public API, Webhooks & Integrations:
+   - CSV/JSON Workspace Export & Importers (Spreadsheet, Doc, Trello/Jira/Asana/Notion/Monday/Todoist JSON/CSV mappers with validation preview & rollback).
+   - Versioned REST API (`/api/v1/...`) with Personal API tokens, scoped OAuth app records, rate limiting, and signed/replay-protected Webhooks with delivery logs.
+   - App Center & provider adapter boundaries for native integrations & bidirectional syncs (mark unconfigured third-party OAuth providers `BLOCKED_EXTERNAL` honestly).
+3. Clips & Voice Clips:
+   - Browser MediaRecorder screen/voice capture, pause/resume, upload to private Supabase Storage, Clips Hub, attach to tasks/docs/chat, share/download, and transcription adapter boundary.
+4. ClickUp Brain, AI Fields & Super Agents:
+   - Server-only AI provider abstraction (never expose keys to browser) enforcing strict **Workspace RLS permission filtering** before retrieval so AI never leaks unauthorized records.
+   - AI Hub, AI Chats, `@mention Brain`, task/doc summaries, subtask generation, writing/translation, AI StandUps, Saved Prompts, AI Fields (Summary, Action Items, Categorize, Sentiment, Translation, AI Assign/Prioritize), Super Agent Builder (instructions, triggers, approval gates, run logs), and idempotent pooled **AI Credit** accounting. (If no AI API key is configured in `.env.local`, build the complete tested boundary and mark live LLM calls `BLOCKED_EXTERNAL`).
+
+FINAL EXHAUSTIVE SYSTEM AUDIT:
+1. Reconcile all 52 categories / 883 entries in `docs/FEATURE_MATRIX.md` with honest statuses (`COMPLETE_VERIFIED`, `PARTIAL`, `BLOCKED_EXTERNAL`, `NOT_APPLICABLE_WITH_REASON`).
+2. Crawl every route and button—confirm zero dead controls, zero console/hydration errors, zero horizontal overflow across all 5 viewports (1920x1080, 1440x900, 1280x800, 768x1024, 390x844), and verified pixel parity against ClickUp.
+3. Run full unit, integration, two-user RLS, realtime, E2E, `npm run typecheck`, `npm run db:migrate:check`, `npm run db:verify`, and `npm run build`.
+4. Start the verified production server on `http://localhost:3000` and output the final report with exact pass/fail counts, feature-count completion %, complexity-weighted %, and any external blockers.
